@@ -1,0 +1,982 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneGuard | Dashboard</title>
+
+    <link
+        href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css"
+        rel="stylesheet"
+    />
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1220;
+            color: #e5e7eb;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        aside {
+            width: 230px;
+            flex-shrink: 0;
+            background: #111b2e;
+            padding: 28px 18px;
+            border-right: 1px solid #263449;
+        }
+
+        .brand {
+            font-size: 23px;
+            font-weight: bold;
+            color: #4ade80;
+            margin-bottom: 45px;
+        }
+
+        .nav-item {
+            display: block;
+            width: 100%;
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: #aab7c8;
+            background: #1c2a40;
+            border: none;
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: #263b55;
+            color: #4ade80;
+        }
+
+        main {
+            flex: 1;
+            padding: 30px;
+            min-width: 0;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 27px;
+        }
+
+        .admin {
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #142137;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .card p {
+            color: #9caec2;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-top: 12px;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
+            gap: 20px;
+        }
+
+        .section-title {
+            margin-bottom: 18px;
+            font-size: 18px;
+        }
+
+        #map {
+            height: 420px;
+            border-radius: 9px;
+            overflow: hidden;
+            background: #263449;
+        }
+
+        .device {
+            padding: 15px 0;
+            border-bottom: 1px solid #263449;
+        }
+
+        .device:last-child {
+            border-bottom: none;
+        }
+
+        .device strong {
+            display: block;
+            margin-bottom: 7px;
+        }
+
+        .muted {
+            color: #9caec2;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .status {
+            font-size: 13px;
+            font-weight: bold;
+            margin: 7px 0;
+        }
+
+        .status-recent {
+            color: #4ade80;
+        }
+
+        .status-stale {
+            color: #fbbf24;
+        }
+
+        .status-disabled {
+            color: #f87171;
+        }
+
+        .empty {
+            color: #9caec2;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .error {
+            color: #fca5a5;
+        }
+
+        .refresh,
+        .history-button {
+            background: #166534;
+            color: white;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .refresh:hover,
+        .history-button:hover {
+            background: #15803d;
+        }
+
+        .history-section {
+            margin-top: 25px;
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .history-controls select {
+            flex: 1;
+            min-width: 200px;
+            padding: 11px;
+            border-radius: 7px;
+            border: 1px solid #40516a;
+            background: #0b1220;
+            color: #e5e7eb;
+        }
+
+        .history-status {
+            margin-bottom: 15px;
+        }
+
+        .history-record {
+            padding: 16px 0;
+            border-bottom: 1px solid #263449;
+        }
+
+        .history-record:last-child {
+            border-bottom: none;
+        }
+
+        .history-record strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #4ade80;
+        }
+
+        .history-record p {
+            margin: 4px 0;
+        }
+
+        .history-marker {
+            background: #4ade80;
+            border: 3px solid #14532d;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+        }
+
+        @media (max-width: 850px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            aside {
+                width: 75px;
+                padding: 20px 10px;
+            }
+
+            .brand {
+                font-size: 12px;
+                writing-mode: vertical-rl;
+                margin-bottom: 30px;
+            }
+
+            .nav-item {
+                font-size: 11px;
+                padding: 10px 5px;
+                text-align: center;
+            }
+
+            main {
+                padding: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #map {
+                height: 320px;
+            }
+
+            .history-controls {
+                flex-direction: column;
+            }
+
+            .history-controls select,
+            .history-button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+
+    <aside>
+        <div class="brand">PHONEGUARD</div>
+
+        <button class="nav-item active" onclick="showDashboard()">
+            Dashboard
+        </button>
+
+        <button class="nav-item" onclick="showDashboard()">
+            Devices
+        </button>
+
+        <button class="nav-item" onclick="showDashboard()">
+            Locations
+        </button>
+
+        <button class="nav-item" onclick="showHistory()">
+            History
+        </button>
+    </aside>
+
+    <main>
+        <header>
+            <div>
+                <h1>Dashboard</h1>
+                <p class="muted">PhoneGuard device monitoring</p>
+            </div>
+
+            <button class="refresh" onclick="loadDevices()">
+                Refresh data
+            </button>
+        </header>
+
+        <section class="stats">
+            <div class="card">
+                <p>Registered devices</p>
+                <h2 id="totalDevices">--</h2>
+            </div>
+
+            <div class="card">
+                <p>Devices with locations</p>
+                <h2 id="locatedDevices">--</h2>
+            </div>
+
+            <div class="card">
+                <p>Devices with recent server contact</p>
+                <h2 id="activeDevices">--</h2>
+            </div>
+        </section>
+
+        <section class="content" id="dashboardContent">
+
+            <div class="card">
+                <h3 class="section-title">Device location map</h3>
+                <div id="map"></div>
+            </div>
+
+            <div class="card">
+                <h3 class="section-title">Registered devices</h3>
+                <div id="deviceList">
+                    <p class="empty">Loading devices...</p>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="card history-section" id="historySection">
+            <h3 class="section-title">Location History</h3>
+
+            <p class="muted" style="margin-bottom: 15px;">
+                Select a registered device to retrieve its previous location records.
+            </p>
+
+            <div class="history-controls">
+                <select id="historyDevice">
+                    <option value="">Select a device</option>
+                </select>
+
+                <button
+                    class="history-button"
+                    onclick="loadLocationHistory()"
+                >
+                    Load history
+                </button>
+            </div>
+
+            <p id="historyStatus" class="muted history-status">
+                Waiting for device selection...
+            </p>
+
+            <div id="historyList">
+                <p class="empty">
+                    Location history will appear here.
+                </p>
+            </div>
+        </section>
+
+        <p id="message" class="muted" style="margin-top:20px;">
+            Waiting for device data...
+        </p>
+    </main>
+
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+
+<script>
+    // Initialise the map using OpenFreeMap
+    const map = new maplibregl.Map({
+        container: "map",
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: [3.3792, 6.5244],
+        zoom: 12
+    });
+
+    map.addControl(
+        new maplibregl.NavigationControl(),
+        "top-right"
+    );
+
+    map.addControl(
+        new maplibregl.AttributionControl({
+            compact: false
+        })
+    );
+
+    let markers = [];
+    let historyMarkers = [];
+    let historyLoaded = false;
+    let devicesLoaded = false;
+
+    const RECENT_CONTACT_WINDOW_MS = 2 * 60 * 1000;
+
+    function addText(parent, tag, text, className = "") {
+        const element = document.createElement(tag);
+        element.textContent = text;
+
+        if (className) {
+            element.className = className;
+        }
+
+        parent.appendChild(element);
+        return element;
+    }
+
+    function formatDateTime(value) {
+        if (!value) {
+            return "Not recorded";
+        }
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Unknown";
+        }
+
+        return date.toLocaleString();
+    }
+
+    function hasRecentContact(device) {
+        if (!device.is_active || !device.last_seen) {
+            return false;
+        }
+
+        const lastSeen = new Date(device.last_seen).getTime();
+
+        if (Number.isNaN(lastSeen)) {
+            return false;
+        }
+
+        return Date.now() - lastSeen <= RECENT_CONTACT_WINDOW_MS;
+    }
+
+    function showDashboard() {
+        document.getElementById("dashboardContent").scrollIntoView({
+            behavior: "smooth"
+        });
+
+        document.querySelectorAll(".nav-item").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        document.querySelector(".nav-item").classList.add("active");
+    }
+
+    function showHistory() {
+        document.getElementById("historySection").scrollIntoView({
+            behavior: "smooth"
+        });
+
+        document.querySelectorAll(".nav-item").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        document.querySelectorAll(".nav-item")[3].classList.add("active");
+    }
+
+    async function loadDevices() {
+        const message = document.getElementById("message");
+        const list = document.getElementById("deviceList");
+        const selector = document.getElementById("historyDevice");
+
+        message.textContent = "Refreshing device information...";
+        message.className = "muted";
+        list.replaceChildren();
+
+        try {
+            const response = await fetch("/api/devices/", {
+                method: "GET",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            if (response.status === 403 || response.status === 401) {
+                throw new Error(
+                    "Administrator access required. Please log in again."
+                );
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    "Could not retrieve device information."
+                );
+            }
+
+            const devices = await response.json();
+
+            document.getElementById("totalDevices").textContent =
+                devices.length;
+
+            document.getElementById("locatedDevices").textContent =
+                devices.filter(d => d.last_location).length;
+
+            document.getElementById("activeDevices").textContent =
+                devices.filter(hasRecentContact).length;
+
+            // Preserve the selected device when refreshing.
+            const previousSelection = selector.value;
+
+            selector.replaceChildren();
+
+            const defaultOption = document.createElement("option");
+            defaultOption.value = "";
+            defaultOption.textContent = "Select a device";
+            selector.appendChild(defaultOption);
+
+            devices.forEach(device => {
+                const option = document.createElement("option");
+                option.value = device.device_id;
+                option.textContent = device.name;
+                selector.appendChild(option);
+            });
+
+            if (devices.some(d => d.device_id === previousSelection)) {
+                selector.value = previousSelection;
+            }
+
+            // Remove old live markers.
+            markers.forEach(marker => marker.remove());
+            markers = [];
+
+            const positions = [];
+
+            if (devices.length === 0) {
+                addText(
+                    list,
+                    "p",
+                    "No devices registered yet.",
+                    "empty"
+                );
+            }
+
+            devices.forEach(device => {
+                const item = document.createElement("div");
+                item.className = "device";
+
+                const recentlySeen = hasRecentContact(device);
+
+                let deviceStatus;
+                let statusClass;
+
+                if (!device.is_active) {
+                    deviceStatus = "Disabled";
+                    statusClass = "status-disabled";
+                } else if (recentlySeen) {
+                    deviceStatus = "Enabled · Recent server contact";
+                    statusClass = "status-recent";
+                } else {
+                    deviceStatus = "Enabled · No recent contact";
+                    statusClass = "status-stale";
+                }
+
+                addText(
+                    item,
+                    "p",
+                    deviceStatus,
+                    `status ${statusClass}`
+                );
+
+                addText(
+                    item,
+                    "p",
+                    `Last server contact: ${formatDateTime(device.last_seen)}`,
+                    "muted"
+                );
+
+                if (device.last_location) {
+                    const location = device.last_location;
+
+                    addText(
+                        item,
+                        "p",
+                        `Latitude: ${location.latitude}, Longitude: ${location.longitude}`,
+                        "muted"
+                    );
+
+                    addText(
+                        item,
+                        "p",
+                        `Battery: ${location.battery_level ?? "Unknown"}%`,
+                        "muted"
+                    );
+
+                    addText(
+                        item,
+                        "p",
+                        `Accuracy: ${location.accuracy_meters ?? "Unknown"} metres`,
+                        "muted"
+                    );
+
+                    addText(
+                        item,
+                        "p",
+                        `Location recorded: ${formatDateTime(location.recorded_at)}`,
+                        "muted"
+                    );
+
+                    // MapLibre uses longitude first, latitude second.
+                    const coordinates = [
+                        location.longitude,
+                        location.latitude
+                    ];
+
+                    const popupContent = document.createElement("div");
+                    const deviceTitle = document.createElement("strong");
+                    deviceTitle.textContent = device.name;
+                    popupContent.appendChild(deviceTitle);
+
+                    const marker = new maplibregl.Marker()
+                        .setLngLat(coordinates)
+                        .setPopup(
+                            new maplibregl.Popup().setDOMContent(
+                                popupContent
+                            )
+                        )
+                        .addTo(map);
+
+                    markers.push(marker);
+                    positions.push(coordinates);
+
+                } else {
+                    addText(
+                        item,
+                        "p",
+                        "No location received yet.",
+                        "muted"
+                    );
+                }
+
+                list.appendChild(item);
+            });
+
+            if (positions.length === 1) {
+                map.flyTo({
+                    center: positions[0],
+                    zoom: 15
+                });
+
+            } else if (positions.length > 1) {
+                const bounds = new maplibregl.LngLatBounds();
+
+                positions.forEach(position => {
+                    bounds.extend(position);
+                });
+
+                map.fitBounds(bounds, {
+                    padding: 40,
+                    maxZoom: 15
+                });
+            }
+
+            message.textContent =
+                "Last dashboard refresh: " +
+                new Date().toLocaleTimeString();
+
+            message.className = "muted";
+            devicesLoaded = true;
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "error";
+
+            addText(
+                list,
+                "p",
+                error.message,
+                "error"
+            );
+        }
+    }
+
+    function clearHistoryMarkers() {
+        historyMarkers.forEach(marker => marker.remove());
+        historyMarkers = [];
+
+        if (map.getSource("history-route")) {
+            map.getSource("history-route").setData({
+                type: "FeatureCollection",
+                features: []
+            });
+        }
+    }
+
+    async function loadLocationHistory() {
+        const deviceId = document.getElementById("historyDevice").value;
+        const historyList = document.getElementById("historyList");
+        const historyStatus = document.getElementById("historyStatus");
+
+        if (!deviceId) {
+            historyStatus.textContent = "Please select a device first.";
+            historyStatus.className = "error history-status";
+            return;
+        }
+
+        historyStatus.textContent = "Retrieving location history...";
+        historyStatus.className = "muted history-status";
+        historyList.replaceChildren();
+
+        clearHistoryMarkers();
+
+        try {
+            const response = await fetch(
+                `/api/devices/${encodeURIComponent(deviceId)}/history/`,
+                {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                }
+            );
+
+            if (response.status === 401 || response.status === 403) {
+                throw new Error(
+                    "Administrator access required. Please log in again."
+                );
+            }
+
+            if (response.status === 404) {
+                throw new Error("The selected device could not be found.");
+            }
+
+            if (!response.ok) {
+                throw new Error("Could not retrieve location history.");
+            }
+
+            const history = await response.json();
+
+            historyStatus.textContent =
+                `${history.count} location record(s) found for ${history.device_name}.`;
+
+            if (history.locations.length === 0) {
+                addText(
+                    historyList,
+                    "p",
+                    "No location history is available for this device.",
+                    "empty"
+                );
+                return;
+            }
+
+            const validLocations = history.locations.filter(location =>
+                Number.isFinite(Number(location.latitude)) &&
+                Number.isFinite(Number(location.longitude)) &&
+                Number(location.latitude) >= -90 &&
+                Number(location.latitude) <= 90 &&
+                Number(location.longitude) >= -180 &&
+                Number(location.longitude) <= 180
+            );
+
+            // The API returns newest first. Reverse for movement order.
+            const chronologicalLocations = [...validLocations].reverse();
+
+            const routeCoordinates = chronologicalLocations.map(location => [
+                Number(location.longitude),
+                Number(location.latitude)
+            ]);
+
+            // Create a route line when at least two valid points exist.
+            if (routeCoordinates.length >= 2) {
+                const routeData = {
+                    type: "FeatureCollection",
+                    features: [{
+                        type: "Feature",
+                        geometry: {
+                            type: "LineString",
+                            coordinates: routeCoordinates
+                        },
+                        properties: {}
+                    }]
+                };
+
+                if (map.getSource("history-route")) {
+                    map.getSource("history-route").setData(routeData);
+                } else {
+                    map.addSource("history-route", {
+                        type: "geojson",
+                        data: routeData
+                    });
+
+                    map.addLayer({
+                        id: "history-route-line",
+                        type: "line",
+                        source: "history-route",
+                        paint: {
+                            "line-color": "#4ade80",
+                            "line-width": 4,
+                            "line-opacity": 0.85
+                        }
+                    });
+                }
+            }
+
+            // Add markers for historical locations.
+            chronologicalLocations.forEach((location, index) => {
+                const coordinates = [
+                    Number(location.longitude),
+                    Number(location.latitude)
+                ];
+
+                const popupContent = document.createElement("div");
+
+                addText(
+                    popupContent,
+                    "strong",
+                    `Location ${index + 1}`
+                );
+
+                addText(
+                    popupContent,
+                    "p",
+                    `Recorded: ${formatDateTime(location.recorded_at)}`
+                );
+
+                const markerElement = document.createElement("div");
+                markerElement.className = "history-marker";
+
+                const marker = new maplibregl.Marker({
+                    element: markerElement
+                })
+                    .setLngLat(coordinates)
+                    .setPopup(
+                        new maplibregl.Popup().setDOMContent(popupContent)
+                    )
+                    .addTo(map);
+
+                historyMarkers.push(marker);
+            });
+
+            // Display history records newest first.
+            history.locations.forEach((location, index) => {
+                const record = document.createElement("div");
+                record.className = "history-record";
+
+                addText(
+                    record,
+                    "strong",
+                    `Location record ${index + 1}`
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Recorded: ${formatDateTime(location.recorded_at)}`,
+                    "muted"
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Received by server: ${formatDateTime(location.received_at)}`,
+                    "muted"
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Latitude: ${location.latitude}`,
+                    "muted"
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Longitude: ${location.longitude}`,
+                    "muted"
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Accuracy: ${location.accuracy_meters ?? "Unknown"} metres`,
+                    "muted"
+                );
+
+                addText(
+                    record,
+                    "p",
+                    `Battery: ${location.battery_level ?? "Unknown"}%`,
+                    "muted"
+                );
+
+                historyList.appendChild(record);
+            });
+
+            if (routeCoordinates.length === 1) {
+                map.flyTo({
+                    center: routeCoordinates[0],
+                    zoom: 16
+                });
+            } else if (routeCoordinates.length > 1) {
+                const bounds = new maplibregl.LngLatBounds();
+
+                routeCoordinates.forEach(coordinate => {
+                    bounds.extend(coordinate);
+                });
+
+                map.fitBounds(bounds, {
+                    padding: 60,
+                    maxZoom: 16
+                });
+            }
+
+            if (validLocations.length !== history.locations.length) {
+                addText(
+                    historyList,
+                    "p",
+                    "Some records had invalid coordinates and were not displayed on the map.",
+                    "muted"
+                );
+            }
+
+            historyLoaded = true;
+
+        } catch (error) {
+            historyStatus.textContent = error.message;
+            historyStatus.className = "error history-status";
+
+            addText(
+                historyList,
+                "p",
+                error.message,
+                "error"
+            );
+        }
+    }
+
+    // Load devices after the map is ready.
+    map.on("load", () => {
+        loadDevices();
+
+        // Refresh device information every 15 seconds.
+        setInterval(loadDevices, 15000);
+    });
+
+    map.on("error", (event) => {
+        console.error("Map error:", event.error);
+    });
+</script>
+
+</body>
+</html>
