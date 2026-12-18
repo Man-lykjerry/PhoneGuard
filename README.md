@@ -85,7 +85,7 @@ PhoneGuard/
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/PhoneGuard.git
+git clone https://github.com/Man-lykjerry/PhoneGuard.git
 cd PhoneGuard
 ```
 
